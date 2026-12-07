@@ -1,0 +1,50 @@
+====================================
+Pipe in an object value
+====================================
+
+{key: .value[] | ascii_downcase, value: -.key}
+
+------------------------------------
+
+(program
+  (object
+    (pair
+      (field_id)
+      (pipeline
+        (subscript_expression
+          (field
+            (dot)
+            (field_id)))
+        (identifier)))
+    (pair
+      (field_id)
+      (unary_expression
+        (field
+          (dot)
+          (field_id))))))
+
+====================================
+Keyword as a field name
+====================================
+
+.[.start:.end] | map(.then)
+
+------------------------------------
+
+(program
+  (pipeline
+    (subscript_expression
+      (dot)
+      (slice_expression
+        (field
+          (dot)
+          (field_id))
+        (field
+          (dot)
+          (field_id))))
+    (call_expression
+      (identifier)
+      (argument_list
+        (field
+          (dot)
+          (field_id))))))

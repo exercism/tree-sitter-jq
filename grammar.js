@@ -1,5 +1,11 @@
 /// <reference types="tree-sitter-cli/dsl" />
 // @ts-check
+const KEYWORDS = [
+  'module', 'import', 'include', 'def', 'as', 'if', 'then', 'else', 'elif',
+  'end', 'and', 'or', 'reduce', 'foreach', 'try', 'catch', 'label', 'break',
+  '__loc__',
+];
+
 const IDENT_REGEXP = /([a-zA-Z_][a-zA-Z_0-9]*::)*[a-zA-Z_][a-zA-Z_0-9]*/;
 
 module.exports = grammar({
@@ -359,8 +365,26 @@ module.exports = grammar({
     pair: $ => seq(
       field('key', $._object_key),
       ':',
-      field('value', $.primary_expression)
+      field('value', $._pair_value)
     ),
+
+    // ExpD: ExpD '|' ExpD | '-' ExpD | Term
+    _pair_value: $ => choice(
+      prec(1, $.primary_expression),
+      alias($.pair_value_pipeline, $.pipeline),
+      alias($.pair_value_negation, $.unary_expression),
+    ),
+
+    pair_value_pipeline: $ => prec.right(seq(
+      $._pair_value,
+      '|',
+      $._pair_value,
+    )),
+
+    pair_value_negation: $ => prec(2, seq(
+      field('operator', '-'),
+      field('argument', $._pair_value),
+    )),
 
     object: $ => seq(
       '{',
@@ -434,7 +458,13 @@ module.exports = grammar({
     // field: $ => seq('.', /[a-zA-Z_][a-zA-Z_0-9]*/),
     field: $ => prec('member', seq(
       $.dot,
-      field('name', choice($.string, alias($.identifier, $.field_id)))
+      field('name', choice(
+        $.string,
+        alias($.identifier, $.field_id),
+        // jq lexes '.' <ident> as one token, so a keyword straight after
+        // the dot is a field name: .end
+        alias(choice(...KEYWORDS.map(k => token.immediate(prec(1, k)))), $.field_id),
+      ))
     )),
 
     format: $ => /@[a-zA-Z0-9_]+/,
